@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="description" content="Ứng dụng web quản lý thu chi cá nhân kết nối Google Sheets & Apps Script, đồng bộ 2 chiều, tối ưu cho GitHub và Cloudflare Pages." />
+  <title>Sổ Thu Chi — Quản Lý Thu Chi Cá Nhân</title>
+
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f766e'/%3E%3Cpath d='M18 24h28v20a4 4 0 0 1-4 4H22a4 4 0 0 1-4-4V24Zm4-6h20a4 4 0 0 1 4 4H18a4 4 0 0 1 4-4Zm14 14a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z' fill='%23fff'/%3E%3C/svg%3E" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./styles.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Desktop Sidebar -->
+    <aside class="sidebar" aria-label="Điều hướng chính">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
+            <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">Sổ Thu Chi</div>
+          <div class="brand-sub">Sheets &amp; Apps Script</div>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-item active" data-view="overview" id="nav-overview" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Tổng quan</span>
+        </button>
+        <button class="nav-item" data-view="transactions" id="nav-transactions" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+          <span>Giao dịch</span>
+        </button>
+        <button class="nav-item" data-view="budgets" id="nav-budgets" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+          <span>Ngân sách</span>
+        </button>
+        <button class="nav-item" data-view="reports" id="nav-reports" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          <span>Báo cáo</span>
+        </button>
+        <button class="nav-item" data-view="settings" id="nav-settings" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Kết nối Sheet</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sync-pill" id="sync-status-pill" title="Trạng thái đồng bộ dữ liệu">
+          <span class="sync-dot" aria-hidden="true"></span>
+          <span id="sync-status-text">Chế độ lưu trữ máy</span>
+        </div>
+        <button class="btn btn-secondary btn-sm" id="btn-sync-sidebar" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+          <span>Đồng bộ ngay</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="mobile-logo" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
+              <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
+            </svg>
+          </div>
+          <h1 class="page-title" id="page-title">Tổng quan</h1>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="month-picker" aria-label="Chọn tháng xem báo cáo">
+            <button type="button" id="btn-prev-month" aria-label="Tháng trước">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <input type="month" id="month-filter" aria-label="Tháng" />
+            <button type="button" id="btn-next-month" aria-label="Tháng sau">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+
+          <button class="icon-btn" id="btn-theme-toggle" type="button" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện sáng/tối">
+            <svg id="theme-icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <svg id="theme-icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          </button>
+
+          <button class="btn btn-primary btn-add-desktop" id="btn-add-tx" type="button">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>Ghi giao dịch</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- OVERVIEW VIEW -->
+        <section class="view-panel active" id="view-overview" aria-label="Tổng quan tài chính">
+          <div class="stats-grid">
+            <article class="card stat-card highlight">
+              <div class="stat-top">
+                <span class="stat-label">Số dư tích lũy</span>
+                <span class="stat-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                </span>
+              </div>
+              <div class="stat-value tabular" id="stat-balance">0 ₫</div>
+              <div class="stat-meta" id="stat-balance-meta">Tổng các ví hiện có</div>
+            </article>
+
+            <article class="card stat-card">
+              <div class="stat-top">
+                <span class="stat-label">Thu nhập tháng</span>
+                <span class="stat-icon income" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+                </span>
+              </div>
+              <div class="stat-value tabular" id="stat-income">0 ₫</div>
+              <div class="stat-meta" id="stat-income-delta">So với tháng trước</div>
+            </article>
+
+            <article class="card stat-card">
+              <div class="stat-top">
+                <span class="stat-label">Chi tiêu tháng</span>
+                <span class="stat-icon expense" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>
+                </span>
+              </div>
+              <div class="stat-value tabular" id="stat-expense">0 ₫</div>
+              <div class="stat-meta" id="stat-expense-delta">So với tháng trước</div>
+            </article>
+
+            <article class="card stat-card">
+              <div class="stat-top">
+                <span class="stat-label">Dòng tiền ròng</span>
+                <span class="stat-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                </span>
+              </div>
+              <div class="stat-value tabular" id="stat-net">0 ₫</div>
+              <div class="stat-meta" id="stat-savings-rate">Tỷ lệ tiết kiệm: 0%</div>
+            </article>
+          </div>
+
+          <div class="charts-grid">
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Biểu đồ Thu - Chi 6 tháng</h2>
+                  <p class="card-subtitle">So sánh tổng thu và chi theo từng tháng</p>
+                </div>
+              </div>
+              <div class="chart-box">
+                <canvas id="chart-cashflow" aria-label="Biểu đồ thu chi 6 tháng"></canvas>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Cơ cấu chi tiêu</h2>
+                  <p class="card-subtitle" id="chart-category-sub">Phân bổ theo danh mục tháng này</p>
+                </div>
+              </div>
+              <div class="chart-box">
+                <canvas id="chart-category" aria-label="Biểu đồ cơ cấu chi tiêu"></canvas>
+              </div>
+            </article>
+          </div>
+
+          <div class="overview-bottom">
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Giao dịch gần đây</h2>
+                  <p class="card-subtitle">Các khoản thu chi mới nhất trong tháng</p>
+                </div>
+                <button class="btn btn-secondary btn-sm" type="button" data-goto="transactions">Xem tất cả</button>
+              </div>
+              <div class="tx-list" id="recent-tx-list"></div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Theo dõi ngân sách</h2>
+                  <p class="card-subtitle">Các danh mục chi tiêu lớn nhất</p>
+                </div>
+                <button class="btn btn-secondary btn-sm" type="button" data-goto="budgets">Thiết lập</button>
+              </div>
+              <div id="overview-budget-list" style="display:flex;flex-direction:column;gap:14px"></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- TRANSACTIONS VIEW -->
+        <section class="view-panel" id="view-transactions" aria-label="Danh sách giao dịch">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Sổ giao dịch chi tiết</h2>
+                <p class="card-subtitle" id="tx-count-label">0 giao dịch</p>
+              </div>
+              <div class="btn-row">
+                <button class="btn btn-secondary btn-sm" id="btn-export-csv" type="button">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  <span>Xuất CSV</span>
+                </button>
+                <button class="btn btn-primary btn-sm" id="btn-add-tx-secondary" type="button">+ Thêm mới</button>
+              </div>
+            </div>
+
+            <div class="filters-bar">
+              <div class="search-wrap">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input class="input" type="search" id="filter-search" placeholder="Tìm ghi chú, danh mục, ví..." aria-label="Tìm kiếm giao dịch" />
+              </div>
+              <select class="select" id="filter-type" aria-label="Lọc theo loại giao dịch">
+                <option value="all">Tất cả loại</option>
+                <option value="expense">Chỉ chi tiêu</option>
+                <option value="income">Chỉ thu nhập</option>
+              </select>
+              <select class="select" id="filter-category" aria-label="Lọc theo danh mục">
+                <option value="all">Tất cả danh mục</option>
+              </select>
+              <select class="select" id="filter-wallet" aria-label="Lọc theo ví">
+                <option value="all">Tất cả ví</option>
+              </select>
+              <select class="select" id="filter-scope" aria-label="Phạm vi thời gian">
+                <option value="month">Trong tháng đang chọn</option>
+                <option value="all">Tất cả thời gian</option>
+              </select>
+            </div>
+
+            <div class="tx-list" id="all-tx-list"></div>
+          </div>
+        </section>
+
+        <!-- BUDGETS VIEW -->
+        <section class="view-panel" id="view-budgets" aria-label="Quản lý ngân sách">
+          <div class="card" style="margin-bottom:16px">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Hạn mức ngân sách tháng</h2>
+                <p class="card-subtitle">Cảnh báo tự động khi chạm 75% và vượt 100% hạn mức</p>
+              </div>
+              <button class="btn btn-primary btn-sm" id="btn-edit-budgets" type="button">Chỉnh hạn mức</button>
+            </div>
+            <div class="stats-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:0">
+              <div>
+                <div class="stat-label">Tổng ngân sách</div>
+                <div class="stat-value tabular" id="budget-total-limit">0 ₫</div>
+              </div>
+              <div>
+                <div class="stat-label">Đã chi tiêu</div>
+                <div class="stat-value tabular" id="budget-total-spent">0 ₫</div>
+              </div>
+              <div>
+                <div class="stat-label">Còn lại</div>
+                <div class="stat-value tabular" id="budget-total-left">0 ₫</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="budget-grid" id="budget-cards-grid"></div>
+        </section>
+
+        <!-- REPORTS VIEW -->
+        <section class="view-panel" id="view-reports" aria-label="Báo cáo tài chính">
+          <div class="report-grid">
+            <article class="card">
+              <div class="stat-label">Chi trung bình / ngày</div>
+              <div class="stat-value tabular" id="report-daily-avg" style="margin-top:8px">0 ₫</div>
+              <div class="stat-meta" id="report-days-note">Tính theo tháng đang chọn</div>
+            </article>
+            <article class="card">
+              <div class="stat-label">Tỷ lệ tiết kiệm tháng</div>
+              <div class="stat-value tabular" id="report-savings-pct" style="margin-top:8px">0%</div>
+              <div class="stat-meta">Mục tiêu khuyến nghị: ≥ 20%</div>
+            </article>
+            <article class="card">
+              <div class="stat-label">Danh mục chi lớn nhất</div>
+              <div class="stat-value" id="report-top-cat" style="margin-top:8px;font-size:1.25rem">—</div>
+              <div class="stat-meta tabular" id="report-top-cat-val">0 ₫</div>
+            </article>
+          </div>
+
+          <div class="overview-bottom">
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Xếp hạng danh mục chi tiêu</h2>
+                  <p class="card-subtitle">Tỷ trọng chi tiêu trong tháng đang chọn</p>
+                </div>
+                <button class="btn btn-secondary btn-sm no-print" id="btn-print-report" type="button">In / Lưu PDF</button>
+              </div>
+              <div id="report-cat-ranking" style="display:flex;flex-direction:column;gap:12px"></div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Số dư theo từng ví / tài khoản</h2>
+                  <p class="card-subtitle">Cộng dồn toàn bộ lịch sử giao dịch</p>
+                </div>
+              </div>
+              <div class="wallet-grid" id="report-wallets-grid"></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- SETTINGS & APPS SCRIPT VIEW -->
+        <section class="view-panel" id="view-settings" aria-label="Cài đặt và kết nối Google Sheets">
+          <div class="settings-grid">
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Kết nối Google Sheets &amp; Apps Script</h2>
+                  <p class="card-subtitle">Dán URL Web App sau khi triển khai <code>Code.gs</code> để đồng bộ 2 chiều</p>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="cfg-api-url">URL Google Apps Script Web App</label>
+                <input class="input" id="cfg-api-url" type="url" placeholder="https://script.google.com/macros/s/AKfy.../exec" />
+                <span class="field-hint">Để trống nếu bạn muốn dùng thử cục bộ trên trình duyệt.</span>
+              </div>
+
+              <div class="field">
+                <label for="cfg-api-key">Mã bảo mật (API Key — tùy chọn)</label>
+                <input class="input" id="cfg-api-key" type="password" placeholder="Khớp với biến API_KEY trong Code.gs" />
+                <span class="field-hint">Khuyên dùng để chỉ bạn mới đọc/ghi được Sheet cá nhân.</span>
+              </div>
+
+              <div class="btn-row" style="margin-bottom:18px">
+                <button class="btn btn-primary" id="btn-save-config" type="button">Lưu &amp; kiểm tra kết nối</button>
+                <button class="btn btn-secondary" id="btn-sync-now" type="button">Đồng bộ ngay</button>
+                <button class="btn btn-danger" id="btn-disconnect-sheet" type="button">Ngắt kết nối</button>
+              </div>
+
+              <hr style="border:0;border-top:1px solid var(--border);margin:18px 0" />
+
+              <h3 class="card-title" style="margin-bottom:12px">Sao lưu &amp; Dữ liệu cục bộ</h3>
+              <div class="btn-row">
+                <button class="btn btn-secondary btn-sm" id="btn-export-json" type="button">Tải bản sao lưu (.json)</button>
+                <label class="btn btn-secondary btn-sm" style="cursor:pointer">
+                  <span>Khôi phục từ .json</span>
+                  <input type="file" id="input-import-json" accept="application/json" class="sr-only" />
+                </label>
+                <button class="btn btn-danger btn-sm" id="btn-reset-demo" type="button">Khôi phục dữ liệu mẫu</button>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Hướng dẫn triển khai nhanh (2 phút)</h2>
+                  <p class="card-subtitle">Chạy trọn bộ Google Sheet + Apps Script + Cloudflare Pages</p>
+                </div>
+              </div>
+
+              <ol class="step-list" style="margin-bottom:16px">
+                <li>Tạo một <strong>Google Sheet</strong> mới trên Drive của bạn.</li>
+                <li>Vào <strong>Tiện ích mở rộng → Apps Script</strong>, dán mã <code>Code.gs</code> bên dưới vào.</li>
+                <li>(Tùy chọn) Đổi <code>API_KEY</code> trong file <code>Code.gs</code> thành mật khẩu riêng.</li>
+                <li>Nhấn <strong>Triển khai → Tùy chọn triển khai mới → Ứng dụng web</strong>, chọn Thực thi dưới danh nghĩa <em>Tôi</em> và Quyền truy cập <em>Bất kỳ ai</em>.</li>
+                <li>Copy URL <code>/exec</code> dán sang ô bên trái rồi nhấn <strong>Lưu &amp; kiểm tra kết nối</strong>. Script sẽ tự tạo 2 tab <code>Transactions</code> và <code>Budgets</code>!</li>
+              </ol>
+
+              <div class="btn-row" style="margin-bottom:10px">
+                <button class="btn btn-secondary btn-sm" id="btn-copy-gas" type="button">Copy mã Code.gs</button>
+                <a class="btn btn-secondary btn-sm" href="./apps-script/Code.gs" download="Code.gs">Tải file Code.gs</a>
+              </div>
+              <pre class="code-block" id="gas-preview">Đang tải mã Code.gs...</pre>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Nav -->
+  <nav class="bottom-nav" aria-label="Điều hướng di động">
+    <button type="button" class="active" data-view="overview">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+      <span>Tổng quan</span>
+    </button>
+    <button type="button" data-view="transactions">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+      <span>Giao dịch</span>
+    </button>
+    <button type="button" data-view="budgets">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+      <span>Ngân sách</span>
+    </button>
+    <button type="button" data-view="reports">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      <span>Báo cáo</span>
+    </button>
+    <button type="button" data-view="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>Kết nối</span>
+    </button>
+  </nav>
+
+  <button class="fab" id="fab-add-tx" type="button" aria-label="Thêm giao dịch mới">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+  </button>
+
+  <!-- Transaction Modal -->
+  <div class="modal-backdrop" id="tx-modal" role="dialog" aria-modal="true" aria-labelledby="tx-modal-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="tx-modal-title">Ghi giao dịch mới</h2>
+        <button class="icon-btn" type="button" id="btn-close-tx-modal" aria-label="Đóng">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <form id="tx-form">
+        <input type="hidden" id="tx-id" />
+        <div class="type-switch" role="group" aria-label="Loại giao dịch">
+          <button type="button" id="type-expense-btn" class="active expense" data-type="expense">Khoản chi</button>
+          <button type="button" id="type-income-btn" class="income" data-type="income">Khoản thu</button>
+        </div>
+
+        <div class="field">
+          <label for="tx-amount">Số tiền (VNĐ)</label>
+          <input class="input tabular" id="tx-amount" type="number" min="1" step="1000" required placeholder="0" style="font-size:1.25rem;font-weight:700;height:48px" />
+          <div class="quick-chips" aria-label="Chọn nhanh số tiền">
+            <button type="button" class="chip" data-add-amt="50000">+50.000</button>
+            <button type="button" class="chip" data-add-amt="100000">+100.000</button>
+            <button type="button" class="chip" data-add-amt="200000">+200.000</button>
+            <button type="button" class="chip" data-add-amt="500000">+500.000</button>
+            <button type="button" class="chip" data-add-amt="1000000">+1.000.000</button>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="tx-category">Danh mục</label>
+            <select class="select" id="tx-category" required></select>
+          </div>
+          <div class="field">
+            <label for="tx-wallet">Ví / Tài khoản</label>
+            <select class="select" id="tx-wallet" required></select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="tx-date">Ngày giao dịch</label>
+          <input class="input" id="tx-date" type="date" required />
+        </div>
+
+        <div class="field">
+          <label for="tx-note">Ghi chú</label>
+          <textarea class="textarea" id="tx-note" placeholder="Ví dụ: Ăn trưa văn phòng, thanh toán tiền điện..."></textarea>
+        </div>
+
+        <div class="btn-row" style="justify-content:flex-end">
+          <button class="btn btn-secondary" type="button" id="btn-cancel-tx">Hủy</button>
+          <button class="btn btn-primary" type="submit" id="btn-save-tx">Lưu giao dịch</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Budgets Modal -->
+  <div class="modal-backdrop" id="budget-modal" role="dialog" aria-modal="true" aria-labelledby="budget-modal-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="budget-modal-title">Thiết lập ngân sách tháng</h2>
+        <button class="icon-btn" type="button" id="btn-close-budget-modal" aria-label="Đóng">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="budget-form">
+        <div id="budget-inputs-wrap"></div>
+        <div class="btn-row" style="justify-content:flex-end;margin-top:12px">
+          <button class="btn btn-secondary" type="button" id="btn-cancel-budget">Hủy</button>
+          <button class="btn btn-primary" type="submit">Lưu ngân sách</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script defer src="./app.js"></script>
+</body>
+</html>
